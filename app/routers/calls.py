@@ -1,10 +1,12 @@
-from flask import Blueprint, request, jsonify
-from .utils import make_json_error, logged_in, sliding_window_rate_limiter, timestamp, validate_request_data
-from .stream import call_start, call_join, call_left, call_signal
-from utils import config
-from db import SQLite
+from app.router import Router
+from app.compat import request
+from app.responses import jsonify
+from app.api_utils import make_json_error, logged_in, sliding_window_rate_limiter, timestamp, validate_request_data
+from app.routers.stream import call_start, call_join, call_left, call_signal
+from app.config import config
+from app.db import SQLite
 
-calls_bp=Blueprint("calls", __name__)
+calls_bp=Router("calls")
 
 @calls_bp.route("/channel/<string:channel_id>/call", methods=["POST"])
 @logged_in()

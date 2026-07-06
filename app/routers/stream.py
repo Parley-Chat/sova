@@ -1,17 +1,24 @@
-from flask import Blueprint, Response, stream_with_context
-from .utils import (
+from app.router import Router
+from app.api_utils import (
     logged_in, sliding_window_rate_limiter, timestamp, perm, has_permission
 )
-from utils import generate
-import time
+from app.config import generate
+from app.compat import event_loop_var
+from starlette.responses import StreamingResponse
+import asyncio
 import json
 from threading import Lock
-from db import SQLite
+from app.db import SQLite
 
-stream_bp=Blueprint("stream", __name__)
+stream_bp=Router("stream")
 
 streams={}
 streams_lock=Lock()
+
+def _push(stream_data, event_data):
+    loop=stream_data["loop"]
+    queue=stream_data["queue"]
+    loop.call_soon_threadsafe(queue.put_nowait, event_data)
 
 def emit(event_type, data, conditions=None):
     """Emit event to all matching streams with thread safety"""
@@ -36,7 +43,7 @@ def emit(event_type, data, conditions=None):
                             "data": data,
                             "timestamp": timestamp(True)
                         }
-                        stream_data["pending"].append(event_data)
+                        _push(stream_data, event_data)
             except:
                 streams_to_remove.append(i)
         for i in streams_to_remove:
@@ -487,10 +494,16 @@ def call_signal(channel_id, from_user_id, signal_type, signal_data, db):
         "exclude_user": from_user_id
     })
 
+def _session_valid(session_id):
+    db=SQLite()
+    try: return db.exists("session", {"id": session_id})
+    finally: db.close()
+
 @stream_bp.route("/stream")
 @logged_in(True)
 @sliding_window_rate_limiter(limit=10, window=60, user_limit=5)
 def stream(db:SQLite, session_id, id):
+    loop=event_loop_var.get()
     channel_ids=db.execute_raw_sql("""
         SELECT c.id FROM channels c
         JOIN members m ON c.id=m.channel_id
@@ -515,18 +528,23 @@ def stream(db:SQLite, session_id, id):
                 }
             })
 
+    queue=asyncio.Queue()
+    for event in active_call_events:
+        queue.put_nowait(event)
+
     stream_data={
         "channel_ids": channel_ids,
         "user_id": id,
-        "pending": active_call_events,
+        "queue": queue,
+        "loop": loop,
         "lock": Lock()
     }
     client=generate()
     with streams_lock:
         streams[client]=stream_data
-    def generator():
+    async def generator():
         try:
-            yield f": heartbeat\n\n"
+            yield ": heartbeat\n\n"
             next_heartbeat=timestamp()+10
             session_check_time=timestamp()+60
             while True:
@@ -534,32 +552,33 @@ def stream(db:SQLite, session_id, id):
 
                 # Check session validity every 60s
                 if current_time>=session_check_time:
-                    if not db.exists("session", {"id": session_id}):
-                        yield f"event: error\ndata: {{\"error\": \"Invalid_session\"}}\n\n"
+                    valid=await asyncio.to_thread(_session_valid, session_id)
+                    if not valid:
+                        yield "event: error\ndata: {\"error\": \"Invalid_session\"}\n\n"
                         break
                     session_check_time=current_time+60
 
-                # Send heartbeat every 10s
-                if current_time>=next_heartbeat:
-                    yield f": heartbeat\n\n"
-                    next_heartbeat=current_time+10
+                timeout=min(next_heartbeat, session_check_time)-current_time
+                if timeout<0: timeout=0
+                try:
+                    event=await asyncio.wait_for(queue.get(), timeout=timeout)
+                except asyncio.TimeoutError:
+                    if timestamp()>=next_heartbeat:
+                        yield ": heartbeat\n\n"
+                        next_heartbeat=timestamp()+10
+                    continue
 
-                # Process pending events
-                with stream_data["lock"]:
-                    pending_events=stream_data["pending"].copy()
-                    stream_data["pending"].clear()
-
-                for event in pending_events:
-                    event_str=json.dumps(event["data"])
-                    yield f"event: {event['event']}\ndata: {event_str}\n\n"
-
-                time.sleep(0.1)
-        except Exception as e:
-            yield f"event: error\ndata: {{\"error\": \"connection_error\"}}\n\n"
+                event_str=json.dumps(event["data"])
+                yield f"event: {event['event']}\ndata: {event_str}\n\n"
+                if timestamp()>=next_heartbeat:
+                    yield ": heartbeat\n\n"
+                    next_heartbeat=timestamp()+10
+        except Exception:
+            yield "event: error\ndata: {\"error\": \"connection_error\"}\n\n"
         finally:
             with streams_lock:
                 del streams[client]
 
-    resp=Response(stream_with_context(generator()), mimetype="text/event-stream")
-    resp.headers["Cache-Control"] = "no-cache"
+    resp=StreamingResponse(generator(), media_type="text/event-stream")
+    resp.headers["Cache-Control"]="no-cache"
     return resp

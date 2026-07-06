@@ -1,20 +1,22 @@
-from flask import Blueprint, request, jsonify
+from app.router import Router
+from app.compat import request
+from app.responses import jsonify
 import json
-from .utils import (
+from app.api_utils import (
     make_json_error, logged_in, sliding_window_rate_limiter,
     timestamp, perm, has_permission, validate_request_data,
     get_file_size_chunked
 )
-from utils import generate
-from .stream import message_sent, message_edited, message_deleted, dm_unhide
-from utils import config
-from db import SQLite
+from app.config import generate
+from app.routers.stream import message_sent, message_edited, message_deleted, dm_unhide
+from app.config import config
+from app.db import SQLite
 import os
 import math
 
 max_encrypted_msg_len=math.ceil((config["messages"]["max_message_length"]+16)/3)*4
 
-messages_bp=Blueprint("messages", __name__)
+messages_bp=Router("messages")
 
 os.makedirs(config["data_dir"]["attachments"], exist_ok=True)
 

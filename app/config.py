@@ -8,7 +8,7 @@ def generate(size=20): return nanoid.generate(size=size)
 
 stopping=Event()
 
-_data_dir=sys._MEIPASS if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
+_data_dir=sys._MEIPASS if getattr(sys, "frozen", False) else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 with open(os.path.join(_data_dir, "version.toml"), "rb") as f:
     version_data=tomllib.load(f)

@@ -1,5 +1,6 @@
-from flask import request, make_response, jsonify
-from db import SQLite
+from app.compat import request
+from app.responses import make_response, jsonify
+from app.db import SQLite
 import base64
 from PIL import Image
 from cryptography.hazmat.primitives import serialization, hashes
@@ -12,7 +13,7 @@ import re
 from functools import wraps
 import inspect
 from threading import Lock
-from utils import config, generate
+from app.config import config, generate
 import math
 
 os.makedirs(config["data_dir"]["pfps"], exist_ok=True)
@@ -206,7 +207,7 @@ challenges_lock=Lock()
 all_sliding_window_ratelimits=[]
 
 def cleaner():
-    from utils import stopping
+    from app.config import stopping
     while not stopping.is_set():
         now=timestamp()
         with challenges_lock:
