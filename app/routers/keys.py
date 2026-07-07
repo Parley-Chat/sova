@@ -56,6 +56,8 @@ def store_channel_keys(db:SQLite, id, channel_id):
         if username not in user_keys: return make_json_error(400, "User missing from keys")
     key_id=generate()
     with db:
+        current_key_info=db.execute_raw_sql("SELECT cki.key_id, expires_at FROM channels_keys_info cki WHERE cki.channel_id=? ORDER BY cki.seq DESC LIMIT 1", (channel_id,))
+        if current_key_info and current_key_info[0]["expires_at"]>=timestamp(True): return jsonify({"key_id": current_key_info[0]["key_id"], "success": True}), 200
         db.insert_data("channels_keys_info", {"key_id": key_id, "channel_id": channel_id, "by": id, "timestamp": timestamp(), "expires_at": timestamp(True)+86400000})
         for username, encrypted_key in user_keys.items():
             db.insert_data("channels_keys", {"id": key_id, "channel_id": channel_id, "user_id": user_ids[username], "key": encrypted_key})

@@ -239,7 +239,7 @@ def channel_deleted(channel_id, db):
                         stream_data["channel_ids"].remove(channel_id)
 
 def update_channel_keys_on_member_change(channel_id, db):
-    """Update channels_keys_info entries from the last hour to expire immediately when member changes occur"""
+    """Expire all live keys for the channel immediately when members change, forcing a rotation the departed member can't decrypt"""
     db.execute_raw_sql(
         "UPDATE channels_keys_info SET expires_at=0 WHERE channel_id=? AND expires_at>=?",
         (channel_id, timestamp())
@@ -269,7 +269,7 @@ def member_join(channel_id, user_data, db):
     """Emit member join event and update user's channel_ids"""
     user_id=user_data["id"]
 
-    # Update channels_keys_info to expire the latest entry
+    # Expire all live keys so the next send rotates to one the changed member set can't decrypt
     update_channel_keys_on_member_change(channel_id, db)
 
     # Update the user's channel_ids in their active streams
@@ -328,7 +328,7 @@ def member_leave(channel_id, user_data, db):
     """Emit member leave event and update user's channel_ids"""
     user_id=user_data["id"]
 
-    # Update channels_keys_info to expire the latest entry
+    # Expire all live keys so the next send rotates to one the changed member set can't decrypt
     update_channel_keys_on_member_change(channel_id, db)
 
     # Create user data without id for the event

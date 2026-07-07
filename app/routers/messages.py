@@ -160,14 +160,12 @@ def sending_messages(db:SQLite, id, channel_id):
     if data["type"]!=3:
         if "key" not in request.form or "iv" not in request.form: return make_json_error(400, "key and iv is required in non-broadcast channels")
         key=request.form["key"]
-        latest_user_key=db.execute_raw_sql(
-            "SELECT cki.key_id, expires_at FROM channels_keys_info cki "
-            "WHERE cki.channel_id=? "
-            "ORDER BY cki.seq DESC LIMIT 1",
-            (channel_id,)
+        key_info=db.execute_raw_sql(
+            "SELECT expires_at FROM channels_keys_info WHERE channel_id=? AND key_id=?",
+            (channel_id, key)
         )
-        if not latest_user_key or latest_user_key[0]["expires_at"]<timestamp(True): return make_json_error(403, "No encryption key available")
-        if key!=latest_user_key[0]["key_id"]: return make_json_error(400, "Invalid or outdated encryption key")
+        if not key_info: return make_json_error(400, "Invalid or outdated encryption key")
+        if key_info[0]["expires_at"]<timestamp(True): return make_json_error(403, "No encryption key available")
         if len(request.form["iv"])!=16: return make_json_error(400, "Invalid iv parameter, error: length")
         iv=request.form["iv"]
     nonce=request.form.get("nonce")
