@@ -1,19 +1,21 @@
-from flask import Blueprint, request, jsonify
-from utils import version, dev_mode
-from .utils import (
+from app.router import Router
+from app.compat import request
+from app.responses import jsonify
+from app.config import version, dev_mode
+from app.api_utils import (
     make_json_error, logged_in, pass_db, validate_request_data, sliding_window_rate_limiter,
     public_key_open, get_challenge, timestamp, challenges, challenges_lock,
     regex_first_group_encrypted, browser_regex, device_regex, rsa_encrypt,
     get_channel_last_message_seq, hash_token
 )
-from utils import generate
-from db import SQLite
+from app.config import generate
+from app.db import SQLite
 import bcrypt
 import re
-from utils import config, RED, colored_log
-from .stream import channel_added, member_join
+from app.config import config, RED, colored_log
+from app.routers.stream import channel_added, member_join
 
-auth_bp=Blueprint("auth", __name__)
+auth_bp=Router("auth")
 
 @auth_bp.route("/")
 def index(): return {"running": "Parley", "version": version,

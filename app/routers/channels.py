@@ -1,17 +1,19 @@
 import re
 import json
-from flask import Blueprint, request, jsonify
-from .utils import (
+from app.router import Router
+from app.compat import request
+from app.responses import jsonify
+from app.api_utils import (
     make_json_error, logged_in, sliding_window_rate_limiter, timestamp, handle_pfp,
     create_dm_id, perm, has_permission, validate_request_data,
     check_user_channel_limit, get_channel_last_message_seq
 )
-from utils import generate
-from .stream import channel_added, channel_edited, channel_deleted, member_join, member_leave, emit, dm_unhide
-from utils import config
-from db import SQLite
+from app.config import generate
+from app.routers.stream import channel_added, channel_edited, channel_deleted, member_join, member_leave, emit, dm_unhide
+from app.config import config
+from app.db import SQLite
 
-channels_bp=Blueprint("channels", __name__)
+channels_bp=Router("channels")
 
 @channels_bp.route("/channels")
 @logged_in()

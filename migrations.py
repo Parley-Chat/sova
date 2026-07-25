@@ -1,7 +1,7 @@
 import os
 import glob
-from db import SQLite
-from utils import colored_log, BLUE, RED
+from app.db import SQLite
+from app.config import colored_log, BLUE, RED
 
 def run_migrations():
     with SQLite() as db:

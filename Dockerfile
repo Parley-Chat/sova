@@ -2,6 +2,7 @@ FROM python:3.13-slim
 
 ARG DEBIAN_FRONTEND=noninteractive
 ENV TZ=Etc/UTC
+ENV PYTHONUNBUFFERED=1
 
 RUN python -m pip install --upgrade pip && \
     apt-get update && \

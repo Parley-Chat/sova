@@ -1,13 +1,15 @@
-from flask import Blueprint, request, jsonify
-from .utils import (
+from app.router import Router
+from app.compat import request
+from app.responses import jsonify
+from app.api_utils import (
     logged_in, sliding_window_rate_limiter, make_json_error, handle_pfp,
     perm, has_permission, timestamp, hash_token, public_key_open, get_challenge,
     challenges_lock, challenges
 )
-from .stream import member_info_changed, member_leave, channel_deleted
-from db import SQLite
+from app.routers.stream import member_info_changed, member_leave, channel_deleted
+from app.db import SQLite
 
-users_bp=Blueprint("users", __name__)
+users_bp=Router("users")
 
 @users_bp.route("/me")
 @logged_in()

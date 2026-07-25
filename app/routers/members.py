@@ -1,12 +1,14 @@
-from flask import Blueprint, request, jsonify
-from .utils import (
+from app.router import Router
+from app.compat import request
+from app.responses import jsonify
+from app.api_utils import (
     make_json_error, logged_in, sliding_window_rate_limiter,
     perm, has_permission, get_pagination_params
 )
-from .stream import member_leave, member_perms_changed
-from db import SQLite
+from app.routers.stream import member_leave, member_perms_changed
+from app.db import SQLite
 
-members_bp=Blueprint("members", __name__)
+members_bp=Router("members")
 PERM_BITS=perm.mask.bit_length()
 
 @members_bp.route("/channel/<string:channel_id>/members")

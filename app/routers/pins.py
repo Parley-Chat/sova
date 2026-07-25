@@ -1,12 +1,13 @@
-from flask import Blueprint, jsonify
+from app.router import Router
+from app.responses import jsonify
 import json
-from .utils import (
+from app.api_utils import (
     make_json_error, logged_in, sliding_window_rate_limiter,
     get_pagination_params, has_permission, perm
 )
-from db import SQLite
+from app.db import SQLite
 
-pins_bp=Blueprint("pins", __name__)
+pins_bp=Router("pins")
 
 @pins_bp.route("/channel/<string:channel_id>/pins")
 @logged_in()

@@ -1,12 +1,14 @@
-from flask import Blueprint, request, jsonify
+from app.router import Router
+from app.compat import request
+from app.responses import jsonify
 import json
 import re
-from .utils import make_json_error, logged_in, sliding_window_rate_limiter, timestamp, perm, has_permission
-from .stream import message_sent
-from utils import generate, config
-from db import SQLite
+from app.api_utils import make_json_error, logged_in, sliding_window_rate_limiter, timestamp, perm, has_permission
+from app.routers.stream import message_sent
+from app.config import generate, config
+from app.db import SQLite
 
-webhooks_bp=Blueprint("webhooks", __name__)
+webhooks_bp=Router("webhooks")
 data_uri_regex=re.compile(r"^data:image\/(png|jpeg|jpg|webp|gif|x-icon);base64,[A-Za-z0-9+/=]+$")
 
 def _get_manageable_channel(db, id, channel_id):

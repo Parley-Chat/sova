@@ -6,7 +6,7 @@ import hashlib
 import time
 import math
 from typing import List, Dict, Any, Union, Tuple, Optional
-from utils import config
+from app.config import config
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger=logging.getLogger(__name__)

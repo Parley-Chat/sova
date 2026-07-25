@@ -8,7 +8,7 @@ from rich.prompt import Confirm
 from rich.panel import Panel
 from rich import box
 from rich.text import Text
-from db import SQLite
+from app.db import SQLite
 
 console=Console()
 

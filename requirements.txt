@@ -1,5 +1,6 @@
-flask
-waitress
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
 nanoid
 Pillow
 bcrypt
